@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deutsch-Jeopardy (v4 - 8 Kategorien)</title>
+    <style>
+        :root {
+            --bg-color: #0d1b2a;
+            --card-bg: #1b263b;
+            --card-hover: #415a77;
+            --accent-gold: #f5cb5c;
+            --accent-blue: #38b000;
+            --accent-cyan: #4cc9f0;
+            --text-light: #f8f9fa;
+            --text-muted: #e0e1dd;
+            --border-color: #778da9;
+            --danger-color: #e63946;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-light);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            color: var(--accent-gold);
+            margin: 5px 0 5px 0;
+            font-size: 2.2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            margin-bottom: 15px;
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        .action-bar {
+            width: 100%;
+            max-width: 1800px;
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 10px;
+        }
+
+        /* Spielbrett für 8 Kategorien */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 1800px;
+            margin-bottom: 25px;
+        }
+
+        .category-header {
+            background-color: #0f172a;
+            color: var(--accent-cyan);
+            text-align: center;
+            padding: 10px 5px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 50px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            word-wrap: break-word;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            color: var(--accent-gold);
+            text-align: center;
+            padding: 15px 5px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            transition: all 0.2s ease-in-out;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+
+        .card:hover {
+            background-color: var(--card-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+            border-color: var(--accent-gold);
+        }
+
+        .card.disabled {
+            background-color: #141d2c;
+            color: #2c3a4e;
+            border-color: #1e293b;
+            cursor: default;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Punktestand */
+        .scoreboard {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 10px;
+            width: 100%;
+            max-width: 1800px;
+            background-color: #0f172a;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid var(--border-color);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .player {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #1e293b;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .player-name {
+            background: transparent;
+            border: none;
+            border-bottom: 2px dashed var(--accent-cyan);
+            color: var(--text-light);
+            font-size: 1rem;
+            font-weight: bold;
+            text-align: center;
+            width: 95%;
+            margin-bottom: 5px;
+            padding: 2px;
+        }
+
+        .player-name:focus {
+            outline: none;
+            border-bottom-style: solid;
+            border-bottom-color: var(--accent-gold);
+        }
+
+        .score-container {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .score {
+            font-size: 1.5rem;
+            font-weight: bold;
+            min-width: 50px;
+            text-align: center;
+            font-family: monospace;
+            color: var(--text-light);
+        }
+
+        .score-btn {
+            background-color: var(--border-color);
+            color: var(--bg-color);
+            border: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .score-btn:hover {
+            background-color: var(--accent-gold);
+            transform: scale(1.1);
+        }
+
+        /* Modal (Fragen-Fenster) */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(13, 27, 42, 0.98);
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+
+        .modal-content-wrapper {
+            max-width: 1100px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin: auto;
+        }
+
+        .modal-category-info {
+            font-size: 1.2rem;
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .question-text {
+            font-size: 2.2rem;
+            line-height: 1.4;
+            margin-bottom: 30px;
+            font-weight: 600;
+        }
+
+        .answer-text {
+            font-size: 1.8rem;
+            color: var(--accent-gold);
+            margin-bottom: 30px;
+            display: none;
+            font-weight: bold;
+            border-top: 2px solid var(--border-color);
+            padding-top: 20px;
+            width: 100%;
+        }
+
+        .btn-show-answer {
+            background-color: var(--text-light);
+            color: var(--bg-color);
+            font-size: 1.3rem;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-bottom: 25px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-show-answer:hover {
+            background-color: var(--accent-cyan);
+        }
+
+        .btn-close {
+            background-color: var(--danger-color);
+            color: #fff;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            margin-top: 15px;
+        }
+
+        .btn-close:hover {
+            background-color: #b81422;
+        }
+
+        .btn-reset {
+            background-color: #4a5768;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            padding: 6px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .btn-reset:hover {
+            background-color: var(--danger-color);
+        }
+
+        .point-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            align-items: center;
+        }
+
+        .point-action-row {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+
+        .point-assign-btn {
+            background-color: #2a9d8f;
+            color: white;
+            font-size: 0.9rem;
+            padding: 8px 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            flex: 1 1 calc(25% - 10px);
+            min-width: 120px;
+            max-width: 180px;
+        }
+        
+        .point-assign-btn.deduct {
+            background-color: #e76f51;
+        }
+
+        .point-assign-btn:hover {
+            opacity: 0.85;
+            transform: scale(1.02);
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .board { grid-template-columns: repeat(4, 1fr); }
+            .scoreboard { grid-template-columns: repeat(4, 1fr); }
+            .point-assign-btn { flex: 1 1 calc(50% - 10px); }
+        }
+        @media (max-width: 600px) {
+            .board { grid-template-columns: repeat(2, 1fr); }
+            .scoreboard { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Deutsch-Jeopardy</h1>
+    <div class="subtitle">32 Fragen – Perfekt teilbar für 8 Gruppen (Jede Gruppe kommt 4 Mal dran!)</div>
+
+    <div class="action-bar">
+        <button class="btn-reset" onclick="resetGame()">Spiel zurücksetzen</button>
+    </div>
+
+    <div class="board" id="board">
+        <!-- 8 Kategorien -->
+        <div class="category-header">Groß / Klein</div>
+        <div class="category-header">das / dass</div>
+        <div class="category-header">Kommata</div>
+        <div class="category-header">Zitieren</div>
+        <div class="category-header">Wortarten</div>
+        <div class="category-header">Satzglieder</div>
+        <div class="category-header">Fälle (Kasus)</div>
+        <div class="category-header">Getrennt / Zus.</div>
+
+        <!-- Reihe 100 -->
+        <div class="card" onclick="openQuestion(this, 'Groß / Klein', 100, 'Groß oder klein?<br><br>„Sie hat heute auf dem Ausflug etwas <strong>___ (schönes)</strong> erlebt.“', '<strong>Schönes</strong><br>(Nach Mengenangaben wie „etwas“, „nichts“, „viel“ wird das Adjektiv substantiviert.)')">100</div>
+        <div class="card" onclick="openQuestion(this, 'das oder dass', 100, 'das oder dass?<br><br>„Ist dir eigentlich klar, <strong>___</strong> wir wegen dir zu spät kommen?“', '<strong>dass</strong><br>(Konjunktion, leitet den Nebensatz ein.)')">100</div>
+        <div class="card" onclick="openQuestion(this, 'Kommasetzung', 100, 'Wo fehlt hier das Komma?<br><br>„Er versprach mir den Müll später rauszubringen.“', 'Vor der Infinitivgruppe:<br>„Er versprach mir<strong>,</strong> den Müll später rauszubringen.“')">100</div>
+        <div class="card" onclick="openQuestion(this, 'Zitiertechnik', 100, 'Welches Satzzeichen umschließt ein direktes Zitat (wörtliche Rede)?', '<strong>Anführungszeichen</strong><br>(„...“)')">100</div>
+        <div class="card" onclick="openQuestion(this, 'Wortarten', 100, 'Welche Zeitform (Tempus) liegt hier vor?<br><br>„Sie ging direkt nach Hause.“', '<strong>Präteritum</strong><br>(Einfache Vergangenheit)')">100</div>
+        <div class="card" onclick="openQuestion(this, 'Satzglieder', 100, 'Nach welchem Satzglied fragt man mit:<br><br><strong>„Wer oder was?“</strong>', 'Nach dem <strong>Subjekt</strong>.')">100</div>
+        <div class="card" onclick="openQuestion(this, 'Fälle (Kasus)', 100, 'Wie lautet der grammatikalische Fachbegriff für den <strong>1. Fall</strong>?', '<strong>Nominativ</strong>')">100</div>
+        <div class="card" onclick="openQuestion(this, 'Getrennt / Zusammen', 100, 'Getrennt oder zusammen?<br><br>„Möchtest du heute Nachmittag <strong>fahrrad___fahren</strong>?“', '<strong>Getrennt</strong><br>(Fahrrad fahren)')">100</div>
+
+        <!-- Reihe 200 -->
+        <div class="card" onclick="openQuestion(this, 'Groß / Klein', 200, 'Groß oder klein?<br><br>„Wir treffen uns am <strong>___ (frühen)</strong> Nachmittag.“', '<strong>frühen</strong><br>(Es ist hier ein normales Adjektiv, das sich auf das Nomen „Nachmittag“ bezieht.)')">200</div>
+        <div class="card" onclick="openQuestion(this, 'das oder dass', 200, 'das oder dass?<br><br>„Der Pullover, <strong>___</strong> ich mir gestern gekauft habe, passt nicht.“', '<strong>das</strong><br>(Relativpronomen, es bezieht sich auf „Pullover“. Ersatzprobe: „welchen“)')">200</div>
+        <div class="card" onclick="openQuestion(this, 'Kommasetzung', 200, 'Setze die Kommata korrekt:<br><br>„Hunde die bellen beißen nicht.“', 'Zwei Kommata (Relativsatz wird eingeschlossen):<br><br>„Hunde<strong>,</strong> die bellen<strong>,</strong> beißen nicht.“')">200</div>
+        <div class="card" onclick="openQuestion(this, 'Zitiertechnik', 200, 'Wie markiert man ein Zitat, das *innerhalb* eines anderen wörtlichen Zitats steht?', 'Mit <strong>halben (einfachen) Anführungszeichen</strong>.<br>(‚...‘)')">200</div>
+        <div class="card" onclick="openQuestion(this, 'Wortarten', 200, 'Zu welcher Wortart gehören:<br><strong>mein, dein, sein, ihr, unser, euer</strong>?', '<strong>Possessivpronomen</strong><br>(Besitzanzeigende Fürwörter)')">200</div>
+        <div class="card" onclick="openQuestion(this, 'Satzglieder', 200, 'Bestimme das Prädikat im folgenden Satz:<br><br>„Der schnelle braune Fuchs <strong>springt</strong> über den faulen Hund.“', '<strong>springt</strong><br>(Das Prädikat drückt aus, was das Subjekt tut.)')">200</div>
+        <div class="card" onclick="openQuestion(this, 'Fälle (Kasus)', 200, 'Mit welchem Fragewort (oder welchen Fragewörtern) fragt man nach dem <strong>Akkusativ (4. Fall)</strong>?', '<strong>Wen oder was?</strong>')">200</div>
+        <div class="card" onclick="openQuestion(this, 'Getrennt / Zusammen', 200, 'Getrennt oder zusammen?<br><br>„Wir werden uns morgen <strong>wieder___sehen</strong>.“', '<strong>Zusammen</strong><br>(wiedersehen)')">200</div>
+
+        <!-- Reihe 300 -->
+        <div class="card" onclick="openQuestion(this, 'Groß / Klein', 300, 'Groß oder klein?<br><br>„Die Produktion läuft bereits auf <strong>___ (hochtouren)</strong>.“', '<strong>Hochtouren</strong><br>(Substantiv in einem festen Gefüge.)')">300</div>
+        <div class="card" onclick="openQuestion(this, 'das oder dass', 300, 'Fülle die Lücken aus:<br><br>„Ich wusste gar nicht, <strong>___ ___</strong> so schwierig sein kann.“', '1. <strong>dass</strong> (Konjunktion)<br>2. <strong>das</strong> (Demonstrativpronomen)<br><br>„Ich wusste gar nicht, <strong>dass das</strong> so schwierig sein kann.“')">300</div>
+        <div class="card" onclick="openQuestion(this, 'Kommasetzung', 300, 'Setze alle nötigen Kommata:<br><br>„Ohne ein Wort zu sagen verließ er wütend den Raum.“', 'Ein Komma nach der Infinitivgruppe:<br><br>„Ohne ein Wort zu sagen<strong>,</strong> verließ er wütend den Raum.“')">300</div>
+        <div class="card" onclick="openQuestion(this, 'Zitiertechnik', 300, 'Was bedeutet die Abkürzung <strong>„ebd.“</strong> in Fußnoten oder Literaturverweisen?', '<strong>ebenda</strong><br>(Es bedeutet, dass aus exakt derselben Quelle wie direkt davor zitiert wird.)')">300</div>
+        <div class="card" onclick="openQuestion(this, 'Wortarten', 300, 'Bestimme den Modus (Indikativ, Konjunktiv, Imperativ):<br><br>„Der Zeuge behauptete, er <strong>habe</strong> das Auto nicht gesehen.“', '<strong>Konjunktiv I</strong><br>(Indirekte Rede)')">300</div>
+        <div class="card" onclick="openQuestion(this, 'Satzglieder', 300, 'Bestimme das <strong>Dativobjekt</strong> in diesem Satz:<br><br>„Die Lehrerin gibt dem fleißigen Schüler eine gute Note.“', '<strong>dem fleißigen Schüler</strong><br>(Wem gibt sie eine gute Note?)')">300</div>
+        <div class="card" onclick="openQuestion(this, 'Fälle (Kasus)', 300, 'In welchem Fall steht das markierte Wort?<br><br>„Das Haus <strong>des Bürgermeisters</strong> ist riesig.“', 'Im <strong>Genitiv</strong> (2. Fall).<br>(Wessen Haus?)')">300</div>
+        <div class="card" onclick="openQuestion(this, 'Getrennt / Zusammen', 300, 'Darf man <strong>„kennen lernen“</strong> nach der neuen deutschen Rechtschreibung getrennt schreiben?', '<strong>Ja.</strong><br>Beides ist erlaubt: kennen lernen UND kennenlernen.')">300</div>
+
+        <!-- Reihe 400 -->
+        <div class="card" onclick="openQuestion(this, 'Groß / Klein', 400, 'Groß oder klein?<br><br>„Er hat die Anweisungen auf <strong>___ (englisch)</strong> gegeben.“', '<strong>Englisch</strong><br>(Sprachen als Nomen werden großgeschrieben, z.B. „auf Englisch“.)')">400</div>
+        <div class="card" onclick="openQuestion(this, 'das oder dass', 400, 'Fülle die drei Lücken mit <i>das/dass</i> korrekt aus:<br><br>„Sie ärgert sich, <strong>___ ___</strong> Kleid, <strong>___</strong> sie wollte, weg ist.“', '1. <strong>dass</strong><br>2. <strong>das</strong><br>3. <strong>das</strong><br><br>„Sie ärgert sich, <strong>dass das</strong> Kleid, <strong>das</strong> sie wollte, weg ist.“')">400</div>
+        <div class="card" onclick="openQuestion(this, 'Kommasetzung', 400, 'Setze alle nötigen Kommata:<br><br>„Als wir gestern ankamen regnete es in Strömen.“', 'Ein Komma nach dem Nebensatz:<br><br>„Als wir gestern ankamen<strong>,</strong> regnete es in Strömen.“')">400</div>
+        <div class="card" onclick="openQuestion(this, 'Zitiertechnik', 400, 'Wie kennzeichnet man eine bewusste Auslassung von Wörtern innerhalb eines Zitats?', 'Mit <strong>drei Punkten in eckigen Klammern</strong>:<br>[...]')">400</div>
+        <div class="card" onclick="openQuestion(this, 'Wortarten', 400, 'Wie lautet der korrekte Plural (Mehrzahl) des Wortes <strong>Praktikum</strong>?', 'Die <strong>Praktika</strong>')">400</div>
+        <div class="card" onclick="openQuestion(this, 'Satzglieder', 400, 'Wie nennt man eine adverbiale Bestimmung des Grundes (z.B. „wegen des Regens“) mit dem korrekten Fachbegriff?', '<strong>Kausaladverbiale</strong> (oder Kausalbestimmung)')">400</div>
+        <div class="card" onclick="openQuestion(this, 'Fälle (Kasus)', 400, 'Welcher Kasus folgt korrekterweise nach der Präposition <strong>„wegen“</strong> in der Standardsprache?', 'Der <strong>Genitiv</strong>.<br>(z.B. „wegen des schlechten Wetters“)')">400</div>
+        <div class="card" onclick="openQuestion(this, 'Getrennt / Zusammen', 400, 'Getrennt oder zusammen?<br><br>„Er wollte unbedingt <strong>krach___schlagen</strong>.“', '<strong>Getrennt</strong><br>(Krach schlagen - da „Krach“ ein Nomen ist)')">400</div>
+    </div>
+
+    <!-- Scoreboard für 8 Gruppen, einreihig! -->
+    <div class="scoreboard">
+        <div class="player">
+            <input type="text" class="player-name" id="name-1" value="Gruppe 1" onchange="saveState()">
+            <div class="score-container">
+                <button class="score-btn" onclick="adjustScoreDirectly(1, -50)">-</button>
+                <div class="score" id="score-1">0</div>
+                <button class="score-btn" onclick="adjustScoreDirectly(1, 50)">+</button>
+            </div>
+        </div>
+        <div class="player">
+            <input type="text" class="player-name" id="name-2" value="Gruppe 2" onchange="saveState()">
+            <div class="score-container">
+                <button class="score-btn" onclick="adjustScoreDirectly(2, -50)">-</button>
+                <div class="score" id="score-2">0</div>
+                <button class="score-btn" onclick="adjustScoreDirectly(2, 50)">+</button>
+            </div>
+        </div>
+        <div class="player">
+            <input type="text" class="player-name" id="name-3" value="Gruppe 3" onchange="saveState()">
+            <div class="score-container">
+                <button class="score-btn" onclick="adjustScoreDirectly(3, -50)">-</button>
+                <div class="score" id="score-3">0</div>
+                <button class="score-btn" onclick="adjustScoreDirectly(3, 50)">+</button>
+            </div>
+        </div>
+        <div class="player">
+            <input type="text" class="player-name" id="name-4" value="Gruppe 4" onchange="saveState()">
+            <div class="score-container">
+                <button class="score-btn" onclick="adjustScoreDirectly(4, -50)">-</button>
+                <div class="score" id="score-4">0</div>
+                <button class="score-btn" onclick="adjustScoreDirectly(4, 50)">+</button>
+            </div>
+        </div>
+        <div class="player">
+            <input type="text" class="player-name" id="name-5" value="Gruppe 5" onchange="saveState()">
+            <div class="score-container">
+                <button class="score-btn" onclick="adjustScoreDirectly(5, -50)">-</button>
+                <div class="score" id="score-5">0</div>
+                <button class="score-btn" onclick="adjustScoreDirectly(5, 50)">+</button>
+            </div>
+        </div>
+        <div class="player">
+            <input type="text" class="player-name" id="name-6" value="Gruppe 6" onchange="saveState()">
+            <div class="score-container">
+                <button class="score-btn" onclick="adjustScoreDirectly(6, -50)">-</button>
+                <div class="score" id="score-6">0</div>
+                <button class="score-btn" onclick="adjustScoreDirectly(6, 50)">+</button>
+            </div>
+        </div>
+        <div class="player">
+            <input type="text" class="player-name" id="name-7" value="Gruppe 7" onchange="saveState()">
+            <div class="score-container">
+                <button class="score-btn" onclick="adjustScoreDirectly(7, -50)">-</button>
+                <div class="score" id="score-7">0</div>
+                <button class="score-btn" onclick="adjustScoreDirectly(7, 50)">+</button>
+            </div>
+        </div>
+        <div class="player">
+            <input type="text" class="player-name" id="name-8" value="Gruppe 8" onchange="saveState()">
+            <div class="score-container">
+                <button class="score-btn" onclick="adjustScoreDirectly(8, -50)">-</button>
+                <div class="score" id="score-8">0</div>
+                <button class="score-btn" onclick="adjustScoreDirectly(8, 50)">+</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal für Fragen-Anzeige -->
+    <div class="modal" id="modal">
+        <div class="modal-content-wrapper">
+            <div class="modal-category-info" id="modal-category-title">KATEGORIE - 100 PUNKTE</div>
+            <div class="question-text" id="modal-question">Lade Frage...</div>
+            <div class="answer-text" id="modal-answer">Lade Antwort...</div>
+            
+            <button class="btn-show-answer" id="btn-show-answer" onclick="showAnswer()">Antwort anzeigen</button>
+            
+            <div class="point-actions" id="scoring-controls" style="display: none;">
+                <p style="margin: 0; color: var(--text-muted); font-size: 1rem; margin-bottom: 5px;">Punkte <strong>VERGEBEN</strong> (+):</p>
+                <div class="point-action-row">
+                    <button class="point-assign-btn" onclick="awardPoints(1)">+ Pkt <span class="grp-name-1">G1</span></button>
+                    <button class="point-assign-btn" onclick="awardPoints(2)">+ Pkt <span class="grp-name-2">G2</span></button>
+                    <button class="point-assign-btn" onclick="awardPoints(3)">+ Pkt <span class="grp-name-3">G3</span></button>
+                    <button class="point-assign-btn" onclick="awardPoints(4)">+ Pkt <span class="grp-name-4">G4</span></button>
+                    <button class="point-assign-btn" onclick="awardPoints(5)">+ Pkt <span class="grp-name-5">G5</span></button>
+                    <button class="point-assign-btn" onclick="awardPoints(6)">+ Pkt <span class="grp-name-6">G6</span></button>
+                    <button class="point-assign-btn" onclick="awardPoints(7)">+ Pkt <span class="grp-name-7">G7</span></button>
+                    <button class="point-assign-btn" onclick="awardPoints(8)">+ Pkt <span class="grp-name-8">G8</span></button>
+                </div>
+
+                <p style="margin: 10px 0 5px 0; color: var(--text-muted); font-size: 1rem;">Punkte <strong>ABZIEHEN</strong> (-):</p>
+                <div class="point-action-row">
+                    <button class="point-assign-btn deduct" onclick="deductPoints(1)">- Pkt <span class="grp-name-1">G1</span></button>
+                    <button class="point-assign-btn deduct" onclick="deductPoints(2)">- Pkt <span class="grp-name-2">G2</span></button>
+                    <button class="point-assign-btn deduct" onclick="deductPoints(3)">- Pkt <span class="grp-name-3">G3</span></button>
+                    <button class="point-assign-btn deduct" onclick="deductPoints(4)">- Pkt <span class="grp-name-4">G4</span></button>
+                    <button class="point-assign-btn deduct" onclick="deductPoints(5)">- Pkt <span class="grp-name-5">G5</span></button>
+                    <button class="point-assign-btn deduct" onclick="deductPoints(6)">- Pkt <span class="grp-name-6">G6</span></button>
+                    <button class="point-assign-btn deduct" onclick="deductPoints(7)">- Pkt <span class="grp-name-7">G7</span></button>
+                    <button class="point-assign-btn deduct" onclick="deductPoints(8)">- Pkt <span class="grp-name-8">G8</span></button>
+                </div>
+
+                <button class="btn-close" onclick="closeModal(true)">Keine Punkte vergeben & schließen</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPoints = 0;
+        let currentCard = null;
+        let scores = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 };
+
+        const STATE_SCORES = 'jeopardy_scores_v4';
+        const STATE_NAMES = 'jeopardy_names_v4';
+        const STATE_DISABLED = 'jeopardy_disabled_v4';
+
+        window.onload = function() {
+            loadState();
+        };
+
+        function openQuestion(cardElement, category, points, question, answer) {
+            if (cardElement.classList.contains('disabled')) return;
+
+            currentCard = cardElement;
+            currentPoints = points;
+
+            document.getElementById('modal-category-title').innerText = `${category} — ${points} Punkte`;
+            document.getElementById('modal-question').innerHTML = question;
+            document.getElementById('modal-answer').innerHTML = answer;
+            
+            document.getElementById('modal-answer').style.display = 'none';
+            document.getElementById('btn-show-answer').style.display = 'inline-block';
+            document.getElementById('scoring-controls').style.display = 'none';
+
+            for (let i = 1; i <= 8; i++) {
+                const nameInput = document.getElementById('name-' + i);
+                const name = nameInput ? nameInput.value : `G${i}`;
+                const shortName = name.length > 8 ? name.substring(0, 6) + '..' : name;
+                
+                document.querySelectorAll('.grp-name-' + i).forEach(el => {
+                    el.innerText = shortName;
+                });
+            }
+
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        function showAnswer() {
+            document.getElementById('modal-answer').style.display = 'block';
+            document.getElementById('btn-show-answer').style.display = 'none';
+            document.getElementById('scoring-controls').style.display = 'flex';
+        }
+
+        function awardPoints(playerNumber) {
+            scores[playerNumber] += currentPoints;
+            updateScoreboardView();
+            saveState();
+            closeModal(true);
+        }
+
+        function deductPoints(playerNumber) {
+            scores[playerNumber] -= currentPoints;
+            updateScoreboardView();
+            saveState();
+            closeModal(true);
+        }
+
+        function adjustScoreDirectly(playerNumber, amount) {
+            scores[playerNumber] += amount;
+            updateScoreboardView();
+            saveState();
+        }
+
+        function closeModal(markAsDisabled = false) {
+            document.getElementById('modal').style.display = 'none';
+            if (markAsDisabled && currentCard) {
+                currentCard.classList.add('disabled');
+                saveState();
+            }
+        }
+
+        function updateScoreboardView() {
+            for (let i = 1; i <= 8; i++) {
+                const scoreEl = document.getElementById('score-' + i);
+                if (scoreEl) {
+                    scoreEl.innerText = scores[i];
+                }
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem(STATE_SCORES, JSON.stringify(scores));
+            
+            const names = [];
+            for (let i = 1; i <= 8; i++) {
+                names.push(document.getElementById('name-' + i).value);
+            }
+            localStorage.setItem(STATE_NAMES, JSON.stringify(names));
+
+            const disabledCards = [];
+            document.querySelectorAll('.card').forEach((card, index) => {
+                if (card.classList.contains('disabled')) {
+                    disabledCards.push(index);
+                }
+            });
+            localStorage.setItem(STATE_DISABLED, JSON.stringify(disabledCards));
+        }
+
+        function loadState() {
+            const savedScores = localStorage.getItem(STATE_SCORES);
+            if (savedScores) {
+                scores = JSON.parse(savedScores);
+                updateScoreboardView();
+            }
+
+            const savedNames = localStorage.getItem(STATE_NAMES);
+            if (savedNames) {
+                const names = JSON.parse(savedNames);
+                for (let i = 1; i <= 8; i++) {
+                    if (names[i - 1] && document.getElementById('name-' + i)) {
+                        document.getElementById('name-' + i).value = names[i - 1];
+                    }
+                }
+            }
+
+            const savedDisabled = localStorage.getItem(STATE_DISABLED);
+            if (savedDisabled) {
+                const disabledIndices = JSON.parse(savedDisabled);
+                const cards = document.querySelectorAll('.card');
+                disabledIndices.forEach(index => {
+                    if (cards[index]) {
+                        cards[index].classList.add('disabled');
+                    }
+                });
+            }
+        }
+
+        function resetGame() {
+            if (confirm('Bist du sicher, dass du das gesamte Spiel zurücksetzen möchtest?')) {
+                localStorage.removeItem(STATE_SCORES);
+                localStorage.removeItem(STATE_NAMES);
+                localStorage.removeItem(STATE_DISABLED);
+                
+                scores = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 };
+                updateScoreboardView();
+                
+                for (let i = 1; i <= 8; i++) {
+                    if(document.getElementById('name-' + i)) {
+                        document.getElementById('name-' + i).value = `Gruppe ${i}`;
+                    }
+                }
+
+                document.querySelectorAll('.card').forEach(card => {
+                    card.classList.remove('disabled');
+                });
+            }
+        }
+    </script>
+</body>
+</html>
